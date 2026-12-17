@@ -118,6 +118,23 @@ def omi_info(citta, lat, lon):
             return dict(t="c", a=min(v[1] for v in vals), b=max(v[2] for v in vals), la=min(v[3] or 0 for v in vals) or None, lb=max(v[4] or 0 for v in vals) or None)
     return None
 
+HAS_LOC = bool(db.execute("SELECT 1 FROM sqlite_master WHERE name='locazioni'").fetchone())
+HAS_ATA = bool(db.execute("SELECT 1 FROM sqlite_master WHERE name='ata'").fetchone())
+def locazioni(citta):
+    """Canoni medi dei contratti registrati nel comune (Catalogo dati OMI 013): [libero, concordato, n contratti] in €/mq al mese, e se il comune è ad alta tensione abitativa (015)."""
+    if not citta: return None, False
+    lc, at = None, False
+    for c in comuni(citta):
+        if HAS_LOC and lc is None:
+            r = db.execute("SELECT lib, lib_n, conc, conc_n, trans_n FROM locazioni WHERE comune_amm=?", (c,)).fetchone()
+            if r:
+                lib = r[0] if r[0] and (r[1] or 0) >= 10 and 1 <= r[0] <= 60 else None
+                conc = r[2] if r[2] and (r[3] or 0) >= 10 and 1 <= r[2] <= 60 else None
+                if lib or conc: lc = [lib, conc, (r[1] or 0) + (r[3] or 0) + (r[4] or 0)]
+        if HAS_ATA and not at:
+            at = bool(db.execute("SELECT 1 FROM ata WHERE comune_amm=?", (c,)).fetchone())
+    return lc, at
+
 import unicodedata
 GEN = r"^(via|viale|v\.?le|v\.|piazza|p\.zza|piazzale|largo|corso|c\.so|vicolo|strada|contrada|c\.da|localita|loc\.|frazione|fraz\.|borgo|traversa|vico|circonvallazione)\s+"
 def _nz(s):
@@ -178,6 +195,9 @@ for row in rows:
     if proc: rec['pr'] = proc
     if catb: rec['tb'] = catb
     if lat and lon: rec['la'] = round(lat, 5); rec['lo'] = round(lon, 5)
+    lc, at = locazioni(citta)
+    if lc: rec['lc'] = lc
+    if at: rec['at'] = 1
     if ag:
         rec.update(ag=1, bg=ag[9], pi=ag[10], pf=ag[15])
     if pz:
@@ -194,4 +214,4 @@ open(os.path.join(out, "aste-italia.html"), "w", encoding="utf-8").write(h)
 head = '<!doctype html>\n<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Case all\'asta in tutta Italia: offerte minime, valori OMI e consulenza per l\'asta e il mutuo.">\n'
 k = h.index("</style>") + 8
 open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(head + h[:k] + "\n</head><body>\n" + h[k:] + "\n</body></html>\n")
-print("aste", sum(v["n"] for v in idx.values()), "| regioni", len(idx), "| con OMI", sum(1 for L in by.values() for a in L if a["o"]))
+print("aste", sum(v["n"] for v in idx.values()), "| regioni", len(idx), "| con OMI", sum(1 for L in by.values() for a in L if a["o"]), "| con canoni comune", sum(1 for L in by.values() for a in L if a.get("lc")))

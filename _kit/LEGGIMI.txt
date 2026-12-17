@@ -2,6 +2,9 @@ Aste Flow - kit di aggiornamento (usato dall'attività programmata settimanale d
 - scarica.js       : script eseguito nel browser su pvp.giustizia.it per scaricare le aste
 - aggiorna.py      : ricostruisce la pagina e i file per regione
 - template.html    : modello della pagina pubblica Aste Flow
-- omi_lite.sqlite.gz : quotazioni OMI 1° semestre 2026 (Agenzia delle Entrate) con le zone
+- omi_lite.sqlite.gz : quotazioni OMI 1° semestre 2026 (Agenzia delle Entrate) con le zone;
+                     contiene anche le tabelle 'locazioni' (canoni medi per comune, contratti registrati 2025,
+                     Catalogo dati OMI 013) e 'ata' (comuni ad alta tensione abitativa, dataset 015), licenza CC BY 4.0.
+                     Fonte: https://catalogodatiomi.agenziaentrate.gov.it/catalogo-omi-be-rest/ (aggiornamento annuale)
 Pagina pubblicata: https://claude.ai/artifact/M4yULowzjiEndyqBhawAJ2  (link corto tinyurl.com/asteflow)
 Non cancellare questa cartella: senza questi file l'aggiornamento automatico si ferma.
